@@ -47,6 +47,26 @@ def test_the_train_script_saves_a_model_and_its_log(scripts):
     assert '"steps": 20' in log.read_text()
 
 
+def test_train_can_start_from_the_weights_of_a_saved_model(scripts):
+    import json
+
+    import torch
+    import train
+
+    base = ["--smoke", "--device", "cpu", "--input", "spectra", "--steps", "20"]
+    train.main(base)
+    folder = scripts / "checkpoints" / "smoke"
+    first = folder / "gaussian_spectra_12_seed0.pt"
+    train.main([*base, "--seed", "1", "--lr", "1e-12", "--init", str(first)])
+    again = folder / "gaussian_spectra_12_seed1.pt"
+    state = torch.load(first, weights_only=True)["state"]
+    # the rate never falls below 1e-5, so 20 steps move a weight by at most 2e-4
+    for name, value in torch.load(again, weights_only=True)["state"].items():
+        assert torch.allclose(value, state[name], atol=1e-3)
+    log = scripts / "results" / "smoke" / "train_gaussian_spectra_12_seed1.json"
+    assert json.loads(log.read_text())["init"] == str(first)
+
+
 def test_the_forecast_script_writes_the_tables_and_checks(scripts):
     import json
 

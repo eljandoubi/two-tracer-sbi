@@ -26,6 +26,7 @@ def parse(argv=None):
     p.add_argument("--steps", type=int, default=None)
     p.add_argument("--batch", type=int, default=None, help="default 512 (smoke 64)")
     p.add_argument("--lr", type=float, default=None, help="peak rate (default 3e-4)")
+    p.add_argument("--init", default=None, help="start from the weights of a model")
     return p.parse_args(argv)
 
 
@@ -36,6 +37,9 @@ def main(argv=None):
     sim = Simulator(problem, args.field, args.device)
     torch.manual_seed(args.seed)
     model = build_posterior(problem, sim.lat, args.input, args.tracers, size(args))
+    if args.init:
+        saved = torch.load(args.init, map_location="cpu", weights_only=True)
+        model.network.load_state_dict(saved["state"])
     name = model_name(args.field, args.input, args.tracers, args.noise_scale)
     out = train(
         sim,
@@ -51,7 +55,11 @@ def main(argv=None):
         log=print,
     )
     meta = dict(
-        name=name, seed=args.seed, noise_scale=args.noise_scale, **out["summary"]
+        name=name,
+        seed=args.seed,
+        noise_scale=args.noise_scale,
+        init=args.init,
+        **out["summary"],
     )
     save_checkpoint(checkpoint_path(args, name), model, **meta)
     log = dict(meta, minutes_requested=args.minutes, history=out["history"])

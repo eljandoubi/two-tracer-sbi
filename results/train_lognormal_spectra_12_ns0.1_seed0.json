@@ -1,0 +1,60 @@
+{
+ "batch": 512,
+ "best_val_nll": -3.5709145069122314,
+ "config": {
+  "kind": "spectra",
+  "size": "full",
+  "tracers": "12"
+ },
+ "device": "cuda",
+ "field": "lognormal",
+ "history": [
+  {
+   "lr": 0.0008930108063381661,
+   "seconds": 60.22933341599992,
+   "step": 500,
+   "train_nll": -3.318984942125543,
+   "val_nll": -3.4187939167022705
+  },
+  {
+   "lr": 0.000617645438631842,
+   "seconds": 120.0239147809998,
+   "step": 1000,
+   "train_nll": -3.4530333584024535,
+   "val_nll": -3.406314730644226
+  },
+  {
+   "lr": 0.000293397777126053,
+   "seconds": 179.95042361999958,
+   "step": 1500,
+   "train_nll": -3.5186216910028563,
+   "val_nll": -3.5172661542892456
+  },
+  {
+   "lr": 6.0974535257441156e-05,
+   "seconds": 240.5242470459998,
+   "step": 2000,
+   "train_nll": -3.5369023528823,
+   "val_nll": -3.5568844079971313
+  },
+  {
+   "lr": 1.0000446111243042e-05,
+   "seconds": 280.3925823049999,
+   "step": 2340,
+   "train_nll": -3.548455432858651,
+   "val_nll": -3.5709145069122314
+  }
+ ],
+ "learning_rate": 0.001,
+ "load_average": 2.54150390625,
+ "minutes_requested": 6.0,
+ "name": "lognormal_spectra_12_ns0.1",
+ "noise_scale": 0.1,
+ "parameters": 218726,
+ "seconds": 280.395337034,
+ "seconds_per_step": 0.11982706710854701,
+ "seed": 0,
+ "size": "full",
+ "skipped_steps": 0,
+ "steps": 2340
+}

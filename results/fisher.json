@@ -1,0 +1,129 @@
+{
+ "n_pix": 64,
+ "table": {
+  "b1_free/1": {
+   "degenerate": true,
+   "free": [
+    "A",
+    "n",
+    "b1"
+   ]
+  },
+  "b1_free/12": {
+   "corr": -0.7904141574502511,
+   "degenerate": false,
+   "free": [
+    "A",
+    "n",
+    "b1"
+   ],
+   "sigma_A": 0.08783635372739414,
+   "sigma_A_over_A": 0.08783635372739414,
+   "sigma_n": 0.07788261534372248
+  },
+  "b1_free/2": {
+   "corr": -0.8752668930447257,
+   "degenerate": false,
+   "free": [
+    "A",
+    "n"
+   ],
+   "sigma_A": 0.11219857924384288,
+   "sigma_A_over_A": 0.11219857924384288,
+   "sigma_n": 0.11215195009389599
+  },
+  "both_biases_free/1": {
+   "degenerate": true,
+   "free": [
+    "A",
+    "n",
+    "b1"
+   ]
+  },
+  "both_biases_free/12": {
+   "degenerate": true,
+   "free": [
+    "A",
+    "n",
+    "b1",
+    "b2"
+   ]
+  },
+  "both_biases_free/2": {
+   "degenerate": true,
+   "free": [
+    "A",
+    "n",
+    "b2"
+   ]
+  },
+  "foreground_free/1": {
+   "corr": -0.5014152305012742,
+   "degenerate": false,
+   "free": [
+    "A",
+    "n"
+   ],
+   "sigma_A": 0.10457963160192717,
+   "sigma_A_over_A": 0.10457963160192717,
+   "sigma_n": 0.11234446091492917
+  },
+  "foreground_free/12": {
+   "corr": -0.8090604423616385,
+   "degenerate": false,
+   "free": [
+    "A",
+    "n",
+    "F"
+   ],
+   "sigma_A": 0.07895212629561689,
+   "sigma_A_over_A": 0.07895212629561689,
+   "sigma_n": 0.07734762732161582
+  },
+  "foreground_free/2": {
+   "corr": -0.9079299649493842,
+   "degenerate": false,
+   "free": [
+    "A",
+    "n",
+    "F"
+   ],
+   "sigma_A": 0.13371695129428235,
+   "sigma_A_over_A": 0.13371695129428235,
+   "sigma_n": 0.1294306670667541
+  },
+  "known/1": {
+   "corr": -0.5014152305012742,
+   "degenerate": false,
+   "free": [
+    "A",
+    "n"
+   ],
+   "sigma_A": 0.10457963160192717,
+   "sigma_A_over_A": 0.10457963160192717,
+   "sigma_n": 0.11234446091492917
+  },
+  "known/12": {
+   "corr": -0.8009348256852402,
+   "degenerate": false,
+   "free": [
+    "A",
+    "n"
+   ],
+   "sigma_A": 0.0766986677165133,
+   "sigma_A_over_A": 0.0766986677165133,
+   "sigma_n": 0.07592316866788944
+  },
+  "known/2": {
+   "corr": -0.8752668930447257,
+   "degenerate": false,
+   "free": [
+    "A",
+    "n"
+   ],
+   "sigma_A": 0.11219857924384288,
+   "sigma_A_over_A": 0.11219857924384288,
+   "sigma_n": 0.11215195009389599
+  }
+ }
+}

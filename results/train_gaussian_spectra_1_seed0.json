@@ -1,0 +1,53 @@
+{
+ "batch": 512,
+ "best_val_nll": -2.313321113586426,
+ "config": {
+  "kind": "spectra",
+  "size": "full",
+  "tracers": "1"
+ },
+ "device": "cuda",
+ "field": "gaussian",
+ "history": [
+  {
+   "lr": 0.0008162846500625769,
+   "seconds": 49.184535575000154,
+   "step": 500,
+   "train_nll": -2.1792882602014534,
+   "val_nll": -2.2189605236053467
+  },
+  {
+   "lr": 0.00040064372936211205,
+   "seconds": 98.11117077000017,
+   "step": 1000,
+   "train_nll": -2.2527437435380238,
+   "val_nll": -2.283458113670349
+  },
+  {
+   "lr": 6.27546988351769e-05,
+   "seconds": 147.01721953900005,
+   "step": 1500,
+   "train_nll": -2.2717155042898844,
+   "val_nll": -2.3099288940429688
+  },
+  {
+   "lr": 1.0000788586789978e-05,
+   "seconds": 172.77589850599998,
+   "step": 1760,
+   "train_nll": -2.2820920937596028,
+   "val_nll": -2.313321113586426
+  }
+ ],
+ "learning_rate": 0.001,
+ "load_average": 2.5537109375,
+ "minutes_requested": 4.0,
+ "name": "gaussian_spectra_1",
+ "noise_scale": 1.0,
+ "parameters": 214630,
+ "seconds": 172.7786608639999,
+ "seconds_per_step": 0.09816969367272722,
+ "seed": 0,
+ "size": "full",
+ "skipped_steps": 0,
+ "steps": 1760
+}

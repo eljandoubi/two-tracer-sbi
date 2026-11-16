@@ -1,0 +1,23 @@
+{
+ "batch": 512,
+ "device": "Tesla T4",
+ "exact_grid": {
+  "coarse": 96,
+  "fine": 160
+ },
+ "exact_grid_seconds": 1.5500484394999603,
+ "load_average": 1.67822265625,
+ "maps": {
+  "parameters": 278966,
+  "seconds_per_1000_samples": 0.039393809499983945,
+  "simulate_seconds_per_batch": 0.022432008199939447,
+  "train_seconds_per_step": 0.13858930179994786
+ },
+ "n_pix": 64,
+ "spectra": {
+  "parameters": 218726,
+  "seconds_per_1000_samples": 0.022025884000072438,
+  "simulate_seconds_per_batch": 0.023105829800078935,
+  "train_seconds_per_step": 0.06967640680004479
+ }
+}

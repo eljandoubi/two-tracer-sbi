@@ -1,5 +1,6 @@
 """Fisher forecasts, their checks, and the calibration of the exact posterior."""
 
+import torch
 from common import parser, results_dir, size
 
 from tracersbi.experiments import (
@@ -41,6 +42,8 @@ def main(argv=None):
         posts = exact_grids(problem, lat, maps, tracers, cfg["coarse"], cfg["fine"])
         gen = make_generator(args.seed)
         res = grid_calibration(posts, theta, cfg["n_samples"], gen)
+        std = torch.stack([p.std() for p in posts]).median(dim=0).values
+        res.update(median_std_A=std[0].item(), median_std_n=std[1].item())
         checks["exact_calibration"][key] = dict(n_maps=len(posts), **res)
     checks["grid"] = dict(coarse=cfg["coarse"], fine=cfg["fine"])
     print(write_json(out / "checks.json", checks))

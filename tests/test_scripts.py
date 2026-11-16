@@ -48,8 +48,16 @@ def test_the_train_script_saves_a_model_and_its_log(scripts):
 
 
 def test_the_forecast_script_writes_the_tables_and_checks(scripts):
+    import json
+
     import forecast
 
     forecast.main(["--smoke"])
-    done = {p.name for p in (scripts / "results" / "smoke").iterdir()}
-    assert done == {"fisher.json", "checks.json"}
+    folder = scripts / "results" / "smoke"
+    assert {p.name for p in folder.iterdir()} == {"fisher.json", "checks.json"}
+    checks = json.loads((folder / "checks.json").read_text())
+    for key in ("1", "2", "12"):
+        row = checks["exact_calibration"][key]
+        assert 0 < row["median_std_A"] < 0.8 and 0 < row["median_std_n"] < 1.5
+    both = checks["exact_calibration"]["12"]["median_std_A"]
+    assert both < checks["exact_calibration"]["2"]["median_std_A"]

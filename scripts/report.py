@@ -71,6 +71,7 @@ def check_table(directory):
                     f"{cal['pit_A']['p_value']:.2f}",
                     f"{cal['pit_n']['p_value']:.2f}",
                     f"{cal['hpd']['0.68']:.3f}",
+                    pair(cal["median_std_A"], cal["median_std_n"]),
                 )
             )
         header = (
@@ -81,6 +82,7 @@ def check_table(directory):
             "SBC p A",
             "SBC p n",
             "HPD 0.68",
+            "exact median sigma A / n",
         )
         show("Checks of the Fisher matrix and of the exact posterior", header, rows)
 

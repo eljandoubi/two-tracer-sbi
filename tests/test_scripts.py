@@ -1,0 +1,55 @@
+import pytest
+
+
+def test_model_names_carry_field_input_tracers_and_noise(scripts):
+    import common
+
+    assert common.model_name("gaussian", "maps", "12") == "gaussian_maps_12"
+    name = common.model_name("lognormal", "spectra", "12", 0.1)
+    assert name == "lognormal_spectra_12_ns0.1"
+
+
+def test_smoke_runs_write_below_results_smoke_and_full_runs_below_results(scripts):
+    import common
+
+    smoke = common.parser("x").parse_args(["--smoke"])
+    full = common.parser("x").parse_args(["--full"])
+    assert common.results_dir(smoke) == scripts / "results" / "smoke"
+    assert common.results_dir(full) == scripts / "results"
+    assert common.checkpoint_path(smoke, "m").parent.name == "smoke"
+    with pytest.raises(SystemExit):
+        common.parser("x").parse_args([])
+    with pytest.raises(SystemExit):
+        common.parser("x").parse_args(["--smoke", "--full"])
+
+
+def test_train_takes_the_model_and_budget_options(scripts):
+    import train
+
+    args = train.parse(
+        ["--smoke", "--field", "lognormal", "--input", "spectra"]
+        + ["--noise-scale", "0.1", "--minutes", "2", "--lr", "1e-4"]
+    )
+    assert (args.field, args.input, args.tracers) == ("lognormal", "spectra", "12")
+    assert (args.noise_scale, args.minutes, args.lr) == (0.1, 2.0, 1e-4)
+    assert (
+        train.PRESETS["full"]["lr"] == 3e-4 and train.PRESETS["full"]["warmup"] == 200
+    )
+
+
+def test_the_train_script_saves_a_model_and_its_log(scripts):
+    import train
+
+    train.main(["--smoke", "--device", "cpu", "--input", "spectra", "--steps", "20"])
+    log = scripts / "results" / "smoke" / "train_gaussian_spectra_12_seed0.json"
+    assert log.exists()
+    assert (scripts / "checkpoints" / "smoke" / "gaussian_spectra_12_seed0.pt").exists()
+    assert '"steps": 20' in log.read_text()
+
+
+def test_the_forecast_script_writes_the_tables_and_checks(scripts):
+    import forecast
+
+    forecast.main(["--smoke"])
+    done = {p.name for p in (scripts / "results" / "smoke").iterdir()}
+    assert done == {"fisher.json", "checks.json"}

@@ -160,7 +160,15 @@ def part_exact(args, cfg):
         _, model = loaded
         theta, maps, posts = exact_set(args, cfg, problem, spec[2])
         res = compare_with_exact(
-            model, problem, posts, theta, maps, cfg["n_ratio"], args.seed, cfg["n_boot"]
+            model,
+            problem,
+            posts,
+            theta,
+            maps,
+            cfg["n_ratio"],
+            args.seed,
+            cfg["n_boot"],
+            per_map=True,
         )
         res.update(
             name=model_name(*spec), grid=dict(coarse=cfg["coarse"], fine=cfg["fine"])

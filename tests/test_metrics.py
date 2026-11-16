@@ -14,6 +14,7 @@ from tracersbi.metrics import (
     kolmogorov_pvalue,
     paired_difference,
     pit_ks,
+    rank_histogram,
     rank_ks,
     sbc_ranks,
     std_ratio,
@@ -78,6 +79,16 @@ def test_ranks_of_a_calibrated_sampler_are_uniform_and_the_coverage_is_nominal()
     assert list(cover) == list(LEVELS)
     for level, share in cover.items():
         assert abs(share - level) < 0.05
+
+
+def test_the_rank_histogram_counts_every_rank_once_and_is_flat_when_calibrated():
+    truth, samples, _, _ = cases()
+    hist = rank_histogram(sbc_ranks(truth, samples)[:, 0], 200)
+    assert len(hist) == 20 and sum(hist) == 600
+    assert 5 < min(hist) and max(hist) < 60
+    assert rank_histogram(torch.tensor([0, 200]), 200) == [1] + [0] * 18 + [1]
+    wide = rank_histogram(sbc_ranks(*cases(2.0)[:2])[:, 0], 200)
+    assert wide[0] < 10 and wide[10] > 40
 
 
 @pytest.mark.parametrize(

@@ -16,6 +16,7 @@ from .metrics import (
     kl_to_exact,
     paired_difference,
     pit_ks,
+    rank_histogram,
     rank_ks,
     sbc_ranks,
     std_ratio,
@@ -204,6 +205,8 @@ def calibration_summary(problem, u_true, log_q_true, samples, log_q) -> dict:
         sbc_A=rank_ks(ranks[:, 0], n_samples),
         sbc_n=rank_ks(ranks[:, 1], n_samples),
         sbc_joint=rank_ks(joint_ranks(log_q_true, log_q), n_samples),
+        rank_hist_A=rank_histogram(ranks[:, 0], n_samples),
+        rank_hist_n=rank_histogram(ranks[:, 1], n_samples),
         hpd=hpd,
         hpd_gap={c: v - c for c, v in hpd.items()},
         mean_log_q_truth=log_q_true.double().mean().item(),
@@ -218,8 +221,13 @@ def calibrate(model, problem, theta, maps, n_samples, seed) -> dict:
 
 
 @torch.no_grad()
-def compare_with_exact(model, problem, posts, theta, maps, n_samples, seed, n_boot):
-    """Per map KL(exact || flow), width ratios and the exact widths, over test maps."""
+def compare_with_exact(
+    model, problem, posts, theta, maps, n_samples, seed, n_boot, per_map=False
+):
+    """Per map KL(exact || flow), width ratios and the exact widths, over test maps.
+
+    With per_map, the KL and the two standard deviations of every map are kept.
+    """
     lo, width = box(problem)
     log_area = width.log().sum()
     device = model.device
@@ -246,7 +254,7 @@ def compare_with_exact(model, problem, posts, theta, maps, n_samples, seed, n_bo
     def interval(values):
         return bootstrap(values, "median", n_boot, generator=boot)
 
-    return dict(
+    out = dict(
         n_maps=len(posts),
         n_samples=n_samples,
         kl=interval(kl),
@@ -260,6 +268,13 @@ def compare_with_exact(model, problem, posts, theta, maps, n_samples, seed, n_bo
         median_flow_std_A=flow_std[:, 0].median().item(),
         median_flow_std_n=flow_std[:, 1].median().item(),
     )
+    if per_map:
+        out["per_map"] = dict(
+            kl=kl.round(decimals=5).tolist(),
+            exact_std=exact_std.round(decimals=5).tolist(),
+            flow_std=flow_std.round(decimals=5).tolist(),
+        )
+    return out
 
 
 def foreground_shift(

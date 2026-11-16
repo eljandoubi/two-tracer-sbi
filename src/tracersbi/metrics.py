@@ -43,6 +43,12 @@ def sbc_ranks(truth: torch.Tensor, samples: torch.Tensor) -> torch.Tensor:
     return (samples < truth[:, None, :]).sum(1)
 
 
+def rank_histogram(ranks: torch.Tensor, n_samples: int, bins: int = 20) -> list:
+    """Counts of the ranks (0 to L) in equal bins: flat for a calibrated posterior."""
+    pick = ranks.long().cpu() * bins // (n_samples + 1)
+    return torch.bincount(pick, minlength=bins).tolist()
+
+
 def joint_ranks(log_q_truth: torch.Tensor, log_q_samples: torch.Tensor) -> torch.Tensor:
     """Rank of log q at the truth (B,) among log q at the samples (B, L): 0 to L."""
     return (log_q_samples < log_q_truth[:, None]).sum(1)

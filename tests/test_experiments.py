@@ -103,6 +103,8 @@ def test_a_flat_posterior_is_calibrated_and_as_wide_as_the_prior():
     out = calibrate(flat_model(), PROBLEM, theta, maps, 100, seed=0)
     assert out["n_maps"] == 300 and out["n_samples"] == 100
     assert out["sbc_A"]["p_value"] > 0.01 and out["sbc_n"]["p_value"] > 0.01
+    assert sum(out["rank_hist_A"]) == sum(out["rank_hist_n"]) == 300
+    assert len(out["rank_hist_A"]) == 20
     assert out["median_std_A"] == pytest.approx(0.8 / math.sqrt(12), rel=0.05)
     assert out["median_std_n"] == pytest.approx(1.5 / math.sqrt(12), rel=0.05)
     assert out["mean_log_q_truth"] == pytest.approx(0.0, abs=1e-4)
@@ -113,10 +115,23 @@ def test_a_model_equal_to_the_exact_posterior_has_no_kl_and_unit_ratios():
     theta, maps = draw_test_set(PROBLEM, "gaussian", 6, seed=0)
     posts = exact_grids(PROBLEM, LAT, maps, (0, 1), 24, 32)
     out = compare_with_exact(
-        ExactModel(posts), PROBLEM, posts, theta, maps, 4000, seed=0, n_boot=100
+        ExactModel(posts),
+        PROBLEM,
+        posts,
+        theta,
+        maps,
+        4000,
+        seed=0,
+        n_boot=100,
+        per_map=True,
     )
     assert out["mean_kl"] < 1e-4 and abs(out["mean_log_density_gap"]) < 1e-4
     assert out["kl"]["low"] <= out["kl"]["value"] <= out["kl"]["high"]
+    each = out["per_map"]
+    assert len(each["kl"]) == len(each["exact_std"]) == len(each["flow_std"]) == 6
+    assert max(abs(v) for v in each["kl"]) < 1e-3
+    for exact, flow in zip(each["exact_std"], each["flow_std"], strict=True):
+        assert flow == pytest.approx(exact, rel=0.1)
     for name in ("std_ratio_A", "std_ratio_n", "area_ratio"):
         assert out[name]["value"] == pytest.approx(1.0, abs=0.05)
     assert out["median_flow_std_A"] == pytest.approx(
@@ -128,6 +143,7 @@ def test_a_flat_model_is_far_from_the_exact_posterior_by_the_known_amount():
     theta, maps = draw_test_set(PROBLEM, "gaussian", 6, seed=0)
     posts = exact_grids(PROBLEM, LAT, maps, (0, 1), 24, 32)
     out = compare_with_exact(flat_model(), PROBLEM, posts, theta, maps, 500, 0, 100)
+    assert "per_map" not in out
     log_area = box(PROBLEM)[1].log().sum()
     entropy_gap = [
         (p.mass * (p.density.clamp_min(1e-300).log() + log_area)).sum() for p in posts

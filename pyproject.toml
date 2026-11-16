@@ -12,7 +12,8 @@ license = { text = "Apache-2.0" }
 dependencies = ["numpy", "torch"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "matplotlib"]
+plots = ["matplotlib"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

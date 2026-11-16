@@ -10,6 +10,131 @@ see the same matter field with a cross-correlation coefficient $r$ that is exact
 
 The repository compares three things on the same simulator: closed-form Fisher forecasts, the exact
 grid posterior of the Gaussian simulator, and a small conditional spline flow trained on maps or on
-binned auto and cross spectra.
+binned auto and cross spectra. There is no results table in this file yet: the full runs write JSON
+to `results/`, and `scripts/report.py` prints the tables from it.
 
-This file is completed as the code lands.
+## What is in the repository
+
+- `src/tracersbi/`: `lattice.py` (independent Fourier modes, weights, shells), `fields.py` (Gaussian
+  and log-normal fields), `simulator.py` (prior, two tracer maps with noise and foreground),
+  `fisher.py` (mode covariance, Fisher matrix, forecasts), `exact.py` (shell statistics, exact
+  likelihood, grid posterior), `splines.py` and `flow.py` (rational-quadratic spline flow),
+  `summaries.py` (binned spectra, map scaling), `encoders.py` (spectra MLP, circular CNN),
+  `models.py` (size presets, saved models), `training.py` (online training), `metrics.py` (rank and
+  coverage tests, KL, bootstrap), `experiments.py` (the functions behind the scripts), `util.py`.
+- `scripts/`: `forecast.py` (Fisher tables and their checks), `train.py`, `evaluate.py`
+  (`--part grids|calibration|exact|foreground|lognormal|timing`), `report.py`, `common.py`.
+  Every script takes `--smoke` (tiny, CPU, writes `results/smoke/`, ignored by git) or `--full`.
+- `tests/`: physics tests (a field recovers its spectrum, the cross-correlation is exactly `r`, the
+  log-normal field has the requested two-point function, the Fisher matrix equals the numerical
+  Hessian, a sharp exact posterior passes the rank test while a too wide or too narrow one fails
+  it), tests of the flow, the training loop, the metrics and the scripts.
+
+## Reproduce
+
+CPU smoke run (the whole chain takes about a minute on a laptop CPU, no GPU, results in
+`results/smoke/`):
+
+```
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -e ".[dev]"
+pytest -q
+python scripts/forecast.py --smoke
+python scripts/train.py --smoke --input spectra
+python scripts/train.py --smoke --input maps
+python scripts/evaluate.py --smoke
+python scripts/evaluate.py --smoke --part timing
+python scripts/report.py --smoke
+```
+
+Full runs are planned for one GPU (a free T4) plus its CPU. The exact grids are float64 and slow on
+a T4, so they run on the CPU in the background (one after the other, cached under `cache/`) while
+the GPU trains:
+
+```
+OMP_NUM_THREADS=1 python scripts/forecast.py --full --device cpu
+OMP_NUM_THREADS=1 python scripts/evaluate.py --full --device cpu --part grids
+```
+
+On the GPU, in this order. `--minutes` makes the training loop time 30 steps and choose the number
+of steps that fills the budget:
+
+```
+python scripts/evaluate.py --full --part timing
+python scripts/train.py --full --field gaussian --input maps --lr 1e-3 --minutes 18
+python scripts/train.py --full --field gaussian --input spectra --lr 1e-3 --minutes 5
+python scripts/evaluate.py --full --models gaussian_maps_12 gaussian_spectra_12
+python scripts/train.py --full --field lognormal --input maps --lr 1e-3 --minutes 12
+python scripts/train.py --full --field lognormal --input spectra --lr 1e-3 --minutes 4
+python scripts/evaluate.py --full --models lognormal_maps_12 lognormal_spectra_12
+python scripts/report.py --full
+```
+
+Then, if time remains: the same log-normal pair with `--noise-scale 0.1`, and `--tracers 1` and
+`--tracers 2` for the Gaussian models. A model is named `<field>_<input>_<tracers>[_ns<scale>]`, for
+example `lognormal_maps_12_ns0.1`; its weights go under `checkpoints/`, which git ignores.
+
+## Method notes
+
+- Box: $N \times N$ pixels, periodic ($N = 64$ for full runs, 16 for smoke runs). Orthonormal FFT; a
+  real field has $N^2 - 1$ independent real degrees of freedom (checked in a test); modes with the
+  same $|k|$ form a shell. Pivot $k_0 = N / 8$.
+- Matter field: $P(k) = A (k / k_0)^n$ with a uniform prior $A \in [0.6, 1.4]$, $n \in [-1.75, -0.25]$
+  and fiducial values $(1, -1)$. Gaussian mode by mode, or log-normal with the same two-point
+  function (the parent spectrum comes from $\ln(1 + \xi)$; its negative power is clipped, which
+  changes the power by about $10^{-3}$, bounded in a test).
+- Tracers: $t_1 = b_1 \delta_s + e_1$ and $t_2 = b_2 (r \delta_s + \sqrt{1 - r^2}\, \delta_i) + e_2 + f$,
+  with $\delta_s$ and $\delta_i$ independent fields of the same spectrum, $b_1 = 1.5$, $b_2 = 1$,
+  $r = 0.8$, white noise variances 3.0 and 0.5, and a Gaussian foreground $f$ with power
+  $F^2 (k / k_0)^{-4}$, $F = 0.5$. Without noise and foreground the correlation coefficient is
+  exactly $r$ at every mode, for both field types.
+- Nuisance values: the biases, $r$, the noise levels, the foreground shape and $F$ are fixed at the
+  values above in every simulation and are known to the exact posterior. Free biases or a free $F$
+  appear only in the Fisher tables, where tracer 1 alone is degenerate in $(A, b_1)$.
+- Fisher matrix: $F_{ij} = \sum_k w_k \,\mathrm{tr}(C^{-1} \partial_i C \, C^{-1} \partial_j C)$ over
+  independent modes, with $C$ the $2 \times 2$ covariance of the two tracers at the mode. It is
+  tested against the numerical Hessian of the expected negative log likelihood and against the width
+  of the exact grid posterior on a wide prior.
+- Exact posterior (Gaussian maps): the likelihood is a product over shells of sufficient statistics;
+  the posterior is evaluated on a coarse grid over the prior box, then on a fine grid over its
+  mean $\pm 6$ standard deviations, clipped to the box.
+- Neural posterior: a flow on the unit square of $(A, n)$ with a uniform base, layers of monotone
+  rational-quadratic splines (6 layers, 16 bins, 128 hidden units), fed by a context vector from
+  either a CNN with circular padding on the normalised maps or an MLP on binned log auto spectra
+  and the cross-correlation estimate (16 bins). Training uses fresh simulations at every step,
+  Adam with a peak rate of 3e-4 (1e-3 in the planned short runs), 200 warm-up steps then a cosine
+  rate, gradient clipping at 1, and keeps the weights with the lowest loss on a fixed validation
+  set (separate seed). Smoke runs use much smaller networks.
+- Statistics, as computed in `metrics.py`: SBC rank = number of the $L$ posterior samples below the
+  truth, tested against the uniform law with a Kolmogorov distance and its asymptotic p value
+  (marginal ranks for $A$ and $n$, and a joint rank of $\log q$ at the truth among $\log q$ at the
+  samples). HPD coverage at level $c$ = share of test maps whose truth has $\log q$ at least the
+  $(1 - c)$ quantile of $\log q$ over the samples. KL(exact, flow) = sum over the exact fine grid
+  cells of mass times $\log$(exact density / flow density at the cell centre). Width ratio =
+  standard deviation of 1000 flow samples over the exact one; area ratio = square root of the ratio
+  of covariance determinants. Medians and means over test maps carry 95 percent bootstrap
+  intervals from 2000 resamples of maps. The log density at the truth (ELPD) is in unit-square
+  coordinates, and differences between two methods are paired: same test maps, same resampling.
+- Test sets: drawn on the CPU with seed `10000 + s` for training seed `s` (1000 maps; the exact
+  comparisons use the first 300, the foreground part draws 100 maps per value of $F$), identical
+  for every model that is compared. Weights are chosen on
+  a validation set with another seed and nothing is tuned on the test maps. The foreground shift is
+  applied at test time only: all random numbers except the foreground scale are shared between the
+  values of $F$, and models are trained at $F = 0.5$.
+
+## Limits
+
+- A 2D toy box with periodic boundaries: no survey window or mask, no redshift-space distortions,
+  no light cone, no instrument model for lensing or 21 cm.
+- Linear deterministic bias, additive white Gaussian noise (no Poisson counts) and a foreground
+  modelled as an independent Gaussian field with a steep power law, which is not a real foreground.
+- Biases, $r$, noise levels and the foreground shape are fixed and known to the exact analysis; free
+  biases appear only in the Fisher tables.
+- The log-normal field is one non-Gaussian model, and an exact posterior exists for the Gaussian
+  simulator only. Binned spectra lose the information inside a bin.
+- Toy scale: 64 x 64 pixels, one architecture per input type, one training seed unless more are
+  listed in `results/`, a few minutes of training per model on one free GPU.
+
+## License
+
+Apache-2.0, see `LICENSE`.

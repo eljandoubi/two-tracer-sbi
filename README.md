@@ -23,8 +23,11 @@ to `results/`, and `scripts/report.py` prints the tables from it.
   `models.py` (size presets, saved models), `training.py` (online training), `metrics.py` (rank and
   coverage tests, KL, bootstrap), `experiments.py` (the functions behind the scripts), `util.py`.
 - `scripts/`: `forecast.py` (Fisher tables and their checks), `train.py`, `evaluate.py`
-  (`--part grids|calibration|exact|foreground|lognormal|timing`), `report.py`, `common.py`.
+  (`--part grids|calibration|exact|foreground|lognormal|timing`), `report.py` (the tables below),
+  `figures.py` (the two figures, needs matplotlib), `common.py`.
   Every script takes `--smoke` (tiny, CPU, writes `results/smoke/`, ignored by git) or `--full`.
+- `results/`: the JSON files and the two figures that every number and picture in this file comes
+  from. Weights, the cache of exact grids and `results/smoke/` stay out of git.
 - `tests/`: physics tests (a field recovers its spectrum, the cross-correlation is exactly `r`, the
   log-normal field has the requested two-point function, the Fisher matrix equals the numerical
   Hessian, a sharp exact posterior passes the rank test while a too wide or too narrow one fails

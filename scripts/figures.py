@@ -37,7 +37,7 @@ def ranks_figure(directory, seed):
             )
             ax.set_ylabel("test maps")
     for ax in axes[1]:
-        ax.set_xlabel("rank of the truth among the samples (20 bins)")
+        ax.set_xlabel("rank of the truth (20 bins)")
     fig.tight_layout()
     path = Path(directory) / "ranks_gaussian.png"
     fig.savefig(path, dpi=100)

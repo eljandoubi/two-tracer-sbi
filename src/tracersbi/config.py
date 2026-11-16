@@ -26,6 +26,16 @@ class Problem:
         return self.n_pix / 8
 
     @property
+    def shot(self) -> float:
+        """Pixel variance of the white noise of tracer 1."""
+        return self.noise1 * self.noise_scale
+
+    @property
+    def thermal(self) -> float:
+        """Pixel variance of the white noise of tracer 2."""
+        return self.noise2 * self.noise_scale
+
+    @property
     def lo(self) -> tuple[float, float]:
         return (self.a_range[0], self.n_range[0])
 

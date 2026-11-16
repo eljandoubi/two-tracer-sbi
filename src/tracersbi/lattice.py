@@ -50,3 +50,12 @@ class Lattice:
     def modes(self, maps: torch.Tensor) -> torch.Tensor:
         """Fourier coefficients (orthonormal transform) at the independent modes."""
         return torch.fft.fft2(maps, norm="ortho")[..., self.mask]
+
+    def shell_sum(self, values: torch.Tensor) -> torch.Tensor:
+        """Weighted sum over the modes of each shell: (..., M) to (..., S)."""
+        flat = (values * self.mode_weight).reshape(-1, values.shape[-1])
+        out = torch.zeros(
+            flat.shape[0], self.n_shells, dtype=flat.dtype, device=flat.device
+        )
+        out.index_add_(1, self.shell_of_mode, flat)
+        return out.reshape(*values.shape[:-1], self.n_shells)

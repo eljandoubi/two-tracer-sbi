@@ -48,3 +48,24 @@ def test_evaluate_skips_a_model_that_was_not_trained(scripts, capsys):
     assert "skipped" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         evaluate.main(["--smoke", "--part", "everything"])
+
+
+def test_evaluate_looks_only_at_the_models_it_is_given(scripts, capsys):
+    import evaluate
+
+    options = ["--smoke", "--device", "cpu", "--part", "calibration"]
+    evaluate.main([*options, "--models", "gaussian_maps_12"])
+    out = capsys.readouterr().out.splitlines()
+    assert out == ["no checkpoint gaussian_maps_12_seed0.pt: skipped"]
+
+
+def test_exact_grids_are_computed_once_and_then_read_from_the_cache(scripts, capsys):
+    import evaluate
+
+    options = ["--smoke", "--device", "cpu", "--part", "grids"]
+    evaluate.main(options)
+    first = capsys.readouterr().out
+    evaluate.main(options)
+    second = capsys.readouterr().out
+    assert "grids gaussian_12: 6 of 6" in first and "grids fg2_fixed: 6 of 6" in first
+    assert "grids gaussian_12" not in second and "cached" in second

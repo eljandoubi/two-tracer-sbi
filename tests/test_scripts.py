@@ -67,6 +67,37 @@ def test_train_can_start_from_the_weights_of_a_saved_model(scripts):
     assert json.loads(log.read_text())["init"] == str(first)
 
 
+def test_the_report_names_the_seed_and_the_start_of_each_run(scripts, capsys):
+    import json
+
+    import report
+
+    folder = scripts / "results" / "smoke"
+    folder.mkdir(parents=True)
+    run = dict(
+        name="gaussian_spectra_12",
+        config=dict(kind="spectra", tracers="12"),
+        field="gaussian",
+        noise_scale=1.0,
+        learning_rate=0.001,
+        steps=10,
+        seconds=60.0,
+        best_val_nll=-1.0,
+        parameters=5,
+        skipped_steps=0,
+        device="cuda",
+    )
+    again = dict(run, init="checkpoints/full/gaussian_spectra_12_seed0.pt")
+    (folder / "train_gaussian_spectra_12_seed0.json").write_text(json.dumps(run))
+    (folder / "train_gaussian_spectra_12_seed1.json").write_text(json.dumps(again))
+    report.main(["--smoke"])
+    out = capsys.readouterr().out
+    rows = [line.split(" | ") for line in out.splitlines() if "spectra_12" in line]
+    assert rows[0][0] == "| gaussian_spectra_12" and rows[0][5:7] == ["random", "0.001"]
+    assert rows[1][0] == "| gaussian_spectra_12 (seed 1)"
+    assert rows[1][5] == "seed 0 weights"
+
+
 def test_the_forecast_script_writes_the_tables_and_checks(scripts):
     import json
 

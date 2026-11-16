@@ -1,6 +1,7 @@
 """Print the markdown tables of the README from the files in results/."""
 
 import json
+import re
 from pathlib import Path
 
 from common import parser, results_dir
@@ -9,7 +10,19 @@ LEVELS = ("0.5", "0.68", "0.9", "0.95")
 
 
 def read(directory, pattern):
-    return [json.loads(p.read_text()) for p in sorted(Path(directory).glob(pattern))]
+    """The result files that match, each with the seed taken from its file name."""
+    out = []
+    for path in sorted(Path(directory).glob(pattern)):
+        data = json.loads(path.read_text())
+        found = re.search(r"seed(\d+)\.json$", path.name)
+        data["seed"] = int(found.group(1)) if found else 0
+        out.append(data)
+    return out
+
+
+def label(d):
+    """The model name, followed by the seed when it is not 0."""
+    return d["name"] if d["seed"] == 0 else f"{d['name']} (seed {d['seed']})"
 
 
 def show(title, header, rows):
@@ -87,16 +100,26 @@ def check_table(directory):
         show("Checks of the Fisher matrix and of the exact posterior", header, rows)
 
 
+def start_of(d):
+    """Where the weights of a run began: random, or the weights of another seed."""
+    if not d.get("init"):
+        return "random"
+    seed = re.search(r"seed(\d+)", d["init"]).group(1)
+    return f"seed {seed} weights"
+
+
 def training_table(directory):
     rows = []
     for d in read(directory, "train_*_seed*.json"):
         rows.append(
             (
-                d["name"],
+                label(d),
                 d["config"]["kind"],
                 d["config"]["tracers"],
                 d["field"],
                 d["noise_scale"],
+                start_of(d),
+                f"{d['learning_rate']:g}",
                 d["steps"],
                 f"{d['seconds'] / 60:.1f}",
                 f"{d['best_val_nll']:.3f}",
@@ -111,6 +134,8 @@ def training_table(directory):
         "tracers",
         "field",
         "noise scale",
+        "start",
+        "peak rate",
         "steps",
         "minutes",
         "best validation NLL",
@@ -126,7 +151,7 @@ def calibration_table(directory):
     for d in read(directory, "calibration_*_seed*.json"):
         gaps = [f"{d['hpd_gap'][c]:+.3f}" for c in LEVELS]
         tests = (ks(d["sbc_A"]), ks(d["sbc_n"]), ks(d["sbc_joint"]))
-        rows.append((d["name"], *tests, *gaps))
+        rows.append((label(d), *tests, *gaps))
     header = ("model", "KS A (p)", "KS n (p)", "KS joint (p)")
     show(
         "Calibration on the test maps",
@@ -145,8 +170,10 @@ def exact_table(directory):
         ref = pair(known["sigma_A"], known["sigma_n"]) if "sigma_A" in known else ""
         rows.append(
             (
-                d["name"],
+                label(d),
                 interval(d["kl"]),
+                f"{d['mean_kl']:.3f}",
+                f"{d['mean_log_density_gap']:+.3f}",
                 interval(d["std_ratio_A"]),
                 interval(d["std_ratio_n"]),
                 interval(d["area_ratio"]),
@@ -158,6 +185,8 @@ def exact_table(directory):
     header = (
         "model",
         "median KL(exact, flow)",
+        "mean KL",
+        "mean log density gap",
         "std ratio A",
         "std ratio n",
         "area ratio",
@@ -191,7 +220,7 @@ def foreground_table(directory):
             "oracle HPD 0.68",
             "fixed analysis HPD 0.68",
         )
-        show(f"Foreground shift, {d['name']}", header, rows)
+        show(f"Foreground shift, {label(d)}", header, rows)
 
 
 def lognormal_table(directory):

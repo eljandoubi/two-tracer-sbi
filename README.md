@@ -10,8 +10,12 @@ see the same matter field with a cross-correlation coefficient $r$ that is exact
 
 The repository compares three things on the same simulator: closed-form Fisher forecasts, the exact
 grid posterior of the Gaussian simulator, and a small conditional spline flow trained on maps or on
-binned auto and cross spectra. There is no results table in this file yet: the full runs write JSON
-to `results/`, and `scripts/report.py` prints the tables from it.
+binned auto and cross spectra. With both tracers the Fisher forecast is 27 percent tighter on the
+amplitude and 32 percent tighter on the spectral index than with the better single tracer. A flow
+trained on the binned spectra of both tracers comes within 3 percent of the exact posterior widths
+and a flow trained on their maps within 10 percent, and both lose their coverage when the
+foreground amplitude changes after training. The tables are under Results; Limits says what the toy
+box leaves out.
 
 ## What is in the repository
 
@@ -216,9 +220,9 @@ python scripts/evaluate.py --smoke --part timing
 python scripts/report.py --smoke
 ```
 
-Full runs are planned for one GPU (a free T4) plus its CPU. The exact grids are float64 and slow on
-a T4, so they run on the CPU in the background (one after the other, cached under `cache/`) while
-the GPU trains:
+The runs behind `results/` used one free T4 for training and timing, and its CPU for the exact
+grids: they are float64 and slow on a T4, so they ran in the background (one after the other,
+cached under `cache/`) while the GPU trained:
 
 ```
 OMP_NUM_THREADS=1 python scripts/forecast.py --full --device cpu
@@ -226,22 +230,26 @@ OMP_NUM_THREADS=1 python scripts/evaluate.py --full --device cpu --part grids
 ```
 
 On the GPU, in this order. `--minutes` makes the training loop time 30 steps and choose the number
-of steps that fills the budget:
+of steps that fills the budget, so the steps depend on the machine; the budgets below are the ones
+recorded in `results/train_*.json`, next to the steps that ran:
 
 ```
 python scripts/evaluate.py --full --part timing
-python scripts/train.py --full --field gaussian --input maps --lr 1e-3 --minutes 18
-python scripts/train.py --full --field gaussian --input spectra --lr 1e-3 --minutes 5
+python scripts/train.py --full --field gaussian --input maps --lr 1e-3 --minutes 24
+python scripts/train.py --full --field gaussian --input spectra --lr 1e-3 --minutes 8
 python scripts/evaluate.py --full --models gaussian_maps_12 gaussian_spectra_12
-python scripts/train.py --full --field lognormal --input maps --lr 1e-3 --minutes 12
-python scripts/train.py --full --field lognormal --input spectra --lr 1e-3 --minutes 4
+python scripts/train.py --full --field lognormal --input maps --lr 1e-3 --minutes 13
+python scripts/train.py --full --field lognormal --input spectra --lr 1e-3 --minutes 6
 python scripts/evaluate.py --full --models lognormal_maps_12 lognormal_spectra_12
 python scripts/report.py --full
 ```
 
-Then, if time remains: the same log-normal pair with `--noise-scale 0.1`, and `--tracers 1` and
-`--tracers 2` for the Gaussian models. A model is named `<field>_<input>_<tracers>[_ns<scale>]`, for
-example `lognormal_maps_12_ns0.1`; its weights go under `checkpoints/`, which git ignores.
+Also run: the log-normal pair with `--noise-scale 0.1` (4,500 steps for maps, 6 minutes for
+spectra) and the Gaussian spectra model with `--tracers 1` and `--tracers 2` (4 minutes each), all
+at `--lr 1e-3`; and both Gaussian models again with `--seed 1 --lr 3e-4 --init <seed 0 weights>`
+(4,000 steps for maps, 10 minutes for spectra), evaluated with `evaluate.py --seed 1`. A model is
+named `<field>_<input>_<tracers>[_ns<scale>]`, for example `lognormal_maps_12_ns0.1`; its weights go
+under `checkpoints/`, which git ignores.
 
 ## Method notes
 
@@ -271,9 +279,9 @@ example `lognormal_maps_12_ns0.1`; its weights go under `checkpoints/`, which gi
   rational-quadratic splines (6 layers, 16 bins, 128 hidden units), fed by a context vector from
   either a CNN with circular padding on the normalised maps or an MLP on binned log auto spectra
   and the cross-correlation estimate (16 bins). Training uses fresh simulations at every step,
-  Adam with a peak rate of 3e-4 (1e-3 in the planned short runs), 200 warm-up steps then a cosine
-  rate, gradient clipping at 1, and keeps the weights with the lowest loss on a fixed validation
-  set (separate seed). Smoke runs use much smaller networks.
+  Adam with a peak rate of 3e-4 by default (1e-3 in the runs from random weights), 200 warm-up
+  steps then a cosine rate, gradient clipping at 1, and keeps the weights with the lowest loss on a
+  fixed validation set (separate seed). Smoke runs use much smaller networks.
 - Statistics, as computed in `metrics.py`: SBC rank = number of the $L$ posterior samples below the
   truth, tested against the uniform law with a Kolmogorov distance and its asymptotic p value
   (marginal ranks for $A$ and $n$, and a joint rank of $\log q$ at the truth among $\log q$ at the
@@ -301,8 +309,10 @@ example `lognormal_maps_12_ns0.1`; its weights go under `checkpoints/`, which gi
   biases appear only in the Fisher tables.
 - The log-normal field is one non-Gaussian model, and an exact posterior exists for the Gaussian
   simulator only. Binned spectra lose the information inside a bin.
-- Toy scale: 64 x 64 pixels, one architecture per input type, one training seed unless more are
-  listed in `results/`, a few minutes of training per model on one free GPU.
+- Toy scale: 64 x 64 pixels, one architecture per input type and 2.9 to 19.3 minutes of training per
+  model on one free T4. Each model comes from one training run, and the seed 1 runs continue from
+  the seed 0 weights. The intervals therefore measure the variation over test maps only, not the
+  variation between trainings.
 
 ## License
 

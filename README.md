@@ -82,6 +82,73 @@ each tracer set. On 200 maps the exact posterior passes the rank test (p from 0.
 its 0.68 HPD region covers 0.735, 0.720 and 0.690 of the truths, within two standard errors (0.033)
 of the level.
 
+### Training
+
+| model | input | tracers | field | noise scale | start | peak rate | steps | minutes | best validation NLL | parameters | skipped steps | device |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gaussian_maps_12 | maps | 12 | gaussian | 1.0 | random | 0.001 | 6057 | 19.3 | -3.144 | 278966 | 0 | cuda |
+| gaussian_maps_12 (seed 1) | maps | 12 | gaussian | 1.0 | seed 0 weights | 0.0003 | 4000 | 8.2 | -3.144 | 278966 | 0 | cuda |
+| gaussian_spectra_12 | spectra | 12 | gaussian | 1.0 | random | 0.001 | 4000 | 6.3 | -3.217 | 218726 | 0 | cuda |
+| gaussian_spectra_12 (seed 1) | spectra | 12 | gaussian | 1.0 | seed 0 weights | 0.0003 | 4612 | 7.5 | -3.220 | 218726 | 0 | cuda |
+| gaussian_spectra_1 | spectra | 1 | gaussian | 1.0 | random | 0.001 | 1760 | 2.9 | -2.313 | 214630 | 0 | cuda |
+| gaussian_spectra_2 | spectra | 2 | gaussian | 1.0 | random | 0.001 | 2098 | 3.5 | -2.753 | 214630 | 0 | cuda |
+| lognormal_maps_12_ns0.1 | maps | 12 | lognormal | 0.1 | random | 0.001 | 4500 | 12.9 | -3.571 | 278966 | 0 | cuda |
+| lognormal_maps_12 | maps | 12 | lognormal | 1.0 | random | 0.001 | 3329 | 9.0 | -2.767 | 278966 | 0 | cuda |
+| lognormal_spectra_12_ns0.1 | spectra | 12 | lognormal | 0.1 | random | 0.001 | 2340 | 4.7 | -3.571 | 218726 | 0 | cuda |
+| lognormal_spectra_12 | spectra | 12 | lognormal | 1.0 | random | 0.001 | 2704 | 5.2 | -2.867 | 218726 | 0 | cuda |
+
+From random weights the runs took 2.9 to 19.3 minutes on the T4: 1,760 to 6,057 steps at a peak
+rate of 1e-3. The two seed 1 rows start from the seed 0 weights and run 4,000 and 4,612 steps at
+3e-4. No step was skipped. On the fixed validation set the spectra model reaches a lower negative
+log density than the maps model with both tracers (-3.217 against -3.144).
+
+### Calibration on the test maps
+
+| model | KS A (p) | KS n (p) | KS joint (p) | HPD 0.5 minus level | HPD 0.68 minus level | HPD 0.9 minus level | HPD 0.95 minus level |
+|---|---|---|---|---|---|---|---|
+| gaussian_maps_12 | 0.022 (0.69) | 0.013 (1.00) | 0.027 (0.47) | -0.017 | -0.015 | +0.003 | +0.003 |
+| gaussian_maps_12 (seed 1) | 0.070 (0.00) | 0.044 (0.04) | 0.031 (0.30) | -0.001 | +0.017 | +0.004 | +0.004 |
+| gaussian_spectra_12 | 0.022 (0.74) | 0.016 (0.96) | 0.023 (0.68) | -0.010 | -0.004 | +0.006 | +0.000 |
+| gaussian_spectra_12 (seed 1) | 0.049 (0.02) | 0.034 (0.21) | 0.022 (0.74) | +0.006 | +0.010 | +0.009 | -0.003 |
+| gaussian_spectra_1 | 0.017 (0.94) | 0.030 (0.34) | 0.039 (0.09) | -0.030 | -0.012 | -0.003 | -0.004 |
+| gaussian_spectra_2 | 0.016 (0.96) | 0.017 (0.94) | 0.025 (0.57) | -0.007 | +0.003 | +0.010 | +0.011 |
+| lognormal_maps_12_ns0.1 | 0.021 (0.75) | 0.029 (0.35) | 0.031 (0.29) | -0.015 | -0.016 | -0.005 | +0.002 |
+| lognormal_maps_12 | 0.027 (0.44) | 0.043 (0.05) | 0.017 (0.94) | +0.011 | -0.007 | +0.003 | +0.006 |
+| lognormal_spectra_12_ns0.1 | 0.033 (0.21) | 0.013 (0.99) | 0.029 (0.35) | -0.001 | -0.014 | +0.011 | +0.000 |
+| lognormal_spectra_12 | 0.024 (0.62) | 0.021 (0.75) | 0.021 (0.77) | -0.004 | -0.010 | -0.001 | +0.003 |
+
+![Rank histograms of the truth among the posterior samples, maps and spectra flows](results/ranks_gaussian.png)
+
+With 1000 test maps the standard error of a coverage is at most 0.016, and every HPD gap is at most
+0.030. Four of the 30 rank tests (10 models, $A$, $n$ and joint) have a p value of 0.05 or less.
+They are $A$ and $n$ of the seed 1 maps model (0.000 and 0.039), $A$ of the seed 1 spectra model
+(0.017) and $n$ of the log-normal maps model (0.047). If the tests were independent, 1.5 of 30 would
+be expected by chance; three of the four belong to the continued runs. The figure shows the rank
+histograms of the two seed 0 Gaussian models.
+
+### Flow against the exact posterior (Gaussian maps)
+
+| model | median KL(exact, flow) | mean KL | mean log density gap | std ratio A | std ratio n | area ratio | exact sigma A / n | flow sigma A / n | Fisher sigma A / n |
+|---|---|---|---|---|---|---|---|---|---|
+| gaussian_maps_12 | 0.078 [0.065, 0.087] | 0.106 | +0.106 | 1.096 [1.087, 1.108] | 1.087 [1.082, 1.095] | 1.152 [1.141, 1.160] | 0.069 / 0.072 | 0.076 / 0.079 | 0.077 / 0.076 |
+| gaussian_maps_12 (seed 1) | 0.054 [0.050, 0.061] | 0.081 | +0.103 | 1.073 [1.065, 1.080] | 1.070 [1.063, 1.078] | 1.122 [1.114, 1.133] | 0.071 / 0.073 | 0.075 / 0.078 | 0.077 / 0.076 |
+| gaussian_spectra_12 | 0.022 [0.019, 0.025] | 0.037 | +0.066 | 1.029 [1.022, 1.034] | 1.025 [1.018, 1.031] | 1.051 [1.047, 1.064] | 0.069 / 0.072 | 0.071 / 0.074 | 0.077 / 0.076 |
+| gaussian_spectra_12 (seed 1) | 0.017 [0.015, 0.020] | 0.024 | +0.030 | 1.020 [1.015, 1.025] | 1.024 [1.019, 1.030] | 1.045 [1.034, 1.052] | 0.071 / 0.073 | 0.072 / 0.075 | 0.077 / 0.076 |
+| gaussian_spectra_1 | 0.019 [0.017, 0.021] | 0.028 | +0.056 | 1.016 [1.008, 1.024] | 1.013 [1.008, 1.019] | 1.041 [1.034, 1.047] | 0.095 / 0.109 | 0.096 / 0.109 | 0.105 / 0.112 |
+| gaussian_spectra_2 | 0.028 [0.026, 0.032] | 0.051 | +0.079 | 1.035 [1.029, 1.042] | 1.027 [1.020, 1.034] | 1.073 [1.061, 1.084] | 0.094 / 0.100 | 0.098 / 0.103 | 0.112 / 0.112 |
+
+![Standard deviation of the flow posterior against the exact one for A and n](results/widths_gaussian.png)
+
+On the same 300 maps the flow trained on binned spectra is closer to the exact posterior than the
+flow trained on maps: a median KL of 0.022 against 0.078 (3.6 times more for maps, seed 0 models).
+With both tracers the spectra flow is within 3 percent of the exact widths and the maps flow within
+10 percent, and the area ratios are 1.05 and 1.15. In all six rows the 95 percent interval of both
+width ratios lies above 1: the flows are wider than the exact posterior, never narrower. With one
+tracer or the other the spectra flow reaches a median KL of 0.019 and 0.028. The continued runs have
+a lower KL (0.054 for maps, 0.017 for spectra) and the worse rank tests listed above, so the two
+measures do not order the models in the same way. In the figure the maps flow (blue) sits above the
+diagonal and the spectra flow (orange) close to it.
+
 ## Reproduce
 
 CPU smoke run (the whole chain takes about a minute on a laptop CPU, no GPU, results in

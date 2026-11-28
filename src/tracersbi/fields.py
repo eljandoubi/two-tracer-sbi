@@ -26,12 +26,7 @@ def gaussian_field(power: torch.Tensor, generator=None) -> torch.Tensor:
 
 
 def lognormal_parent(power: torch.Tensor):
-    """Spectrum and lattice variance of the Gaussian parent of a log-normal field.
-
-    The log-normal field has two-point function xi, the parent has ln(1 + xi). Negative
-    parent power is clipped and the mean is dropped, which changes the power of the
-    log-normal field by a factor 1 + O(1e-3) (see lognormal_power_error).
-    """
+    """Spectrum and lattice variance of the Gaussian parent of a log-normal field."""
     xi = torch.fft.ifft2(power).real
     if (xi <= -1).any():
         raise ValueError("a log-normal field needs xi > -1 at every lattice lag")
@@ -49,8 +44,7 @@ def lognormal_field(power: torch.Tensor, generator=None) -> torch.Tensor:
 
 
 def lognormal_power_error(power: torch.Tensor) -> torch.Tensor:
-    """Per batch member, the largest relative gap between the exact power of the
-    log-normal field and the requested power over the modes with power."""
+    """Largest relative gap of a log-normal field's power to the requested one."""
     parent, _ = lognormal_parent(power)
     xi_ln = torch.expm1(torch.fft.ifft2(parent).real)
     got = torch.fft.fft2(xi_ln).real

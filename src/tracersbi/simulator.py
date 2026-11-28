@@ -10,12 +10,7 @@ from .lattice import Lattice
 
 
 class Simulator:
-    """Draws (A, n) from the prior and simulates the maps of both tracers.
-
-    Maps have shape (batch, 2, N, N): channel 0 is the galaxy-like tracer, channel 1
-    the intensity-mapping-like tracer. The random numbers are consumed in a fixed
-    order, so a run that only changes the foreground amplitude shares everything else.
-    """
+    """Draws (A, n) from the prior and simulates the maps of both tracers."""
 
     def __init__(self, problem: Problem | None = None, kind="gaussian", device="cpu"):
         if kind not in ("gaussian", "lognormal"):

@@ -95,10 +95,7 @@ def expected_nll(
 
 
 def forecast(fisher: torch.Tensor, free, keep=("A", "n")):
-    """Marginal standard deviations and correlation of the kept parameters.
-
-    Returns None when the matrix is degenerate (scaled condition number above 1e10).
-    """
+    """Standard deviations and correlation of kept parameters, None if degenerate."""
     scale = fisher.diagonal().clamp_min(1e-300).sqrt()
     normed = fisher / scale[:, None] / scale[None, :]
     eig = torch.linalg.eigvalsh(normed)

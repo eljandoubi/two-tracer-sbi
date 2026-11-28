@@ -55,11 +55,7 @@ def joint_ranks(log_q_truth: torch.Tensor, log_q_samples: torch.Tensor) -> torch
 
 
 def hpd_coverage(log_q_truth, log_q_samples, levels=LEVELS) -> dict:
-    """Share of cases whose truth lies in the highest density region of mass c.
-
-    The region of mass c holds the points whose log density is at least the
-    (1 - c) quantile of the log density of the samples.
-    """
+    """Share of cases whose truth lies in the highest density region of mass c."""
     out = {}
     for c in levels:
         floor = torch.quantile(log_q_samples.double(), 1 - c, dim=1)
@@ -68,10 +64,8 @@ def hpd_coverage(log_q_truth, log_q_samples, levels=LEVELS) -> dict:
 
 
 def kl_to_exact(post: GridPosterior, log_q: torch.Tensor) -> float:
-    """KL(exact || q) summed over the cells of the exact grid.
-
-    log_q is the log density of q at the cell centres, in the units of the grid.
-    """
+    """KL(exact || q) summed over the cells of the exact grid."""
+    # log_q is the log density of q at the cell centres, in the units of the grid
     _, mass = post.cells()
     log_p = (mass / (post.da * post.dn)).clamp_min(1e-300).log()
     terms = torch.where(mass > 0, mass * (log_p - log_q.double()), 0.0)

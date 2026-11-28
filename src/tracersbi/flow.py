@@ -39,11 +39,7 @@ class Coupling(nn.Module):
 
 
 class ConditionalFlow(nn.Module):
-    """q(u | context) on [0, 1]^2 with a uniform base density.
-
-    Layers alternate between the two coordinates, so log q is the sum of the log
-    determinants of the spline layers.
-    """
+    """q(u | context) on [0, 1]^2 with a uniform base density."""
 
     def __init__(
         self, context_dim: int, layers: int = 6, n_bins: int = 16, hidden: int = 128

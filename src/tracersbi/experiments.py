@@ -49,11 +49,7 @@ def box(problem: Problem):
 
 
 def fisher_table(problem: Problem, lat: Lattice) -> dict:
-    """sigma(A), sigma(n) and their correlation, per case and tracer set.
-
-    A parameter that a tracer set cannot see is left out of its matrix. A singular
-    matrix (a degeneracy) is reported as such, without numbers.
-    """
+    """sigma(A), sigma(n) and their correlation, per case and tracer set."""
     table = {}
     for case, free in FREE_SETS.items():
         for key, tracers in TRACER_SETS.items():
@@ -160,11 +156,7 @@ def load_grids(path) -> list:
 
 
 def draw_test_set(problem, kind, count, seed, fg_amp=None, chunk=250):
-    """Prior draws and maps of a fixed test set, always drawn on the CPU.
-
-    The same seed gives the same maps on every device. A different fg_amp changes
-    the foreground field only: all other random numbers are shared.
-    """
+    """Prior draws and maps of a fixed test set, always drawn on the CPU."""
     sim = Simulator(problem, kind)
     gen = make_generator(10_000 + seed)
     thetas, maps = [], []
@@ -224,10 +216,7 @@ def calibrate(model, problem, theta, maps, n_samples, seed) -> dict:
 def compare_with_exact(
     model, problem, posts, theta, maps, n_samples, seed, n_boot, per_map=False
 ):
-    """Per map KL(exact || flow), width ratios and the exact widths, over test maps.
-
-    With per_map, the KL and the two standard deviations of every map are kept.
-    """
+    """Per map KL(exact || flow), width ratios and the exact widths, over test maps."""
     lo, width = box(problem)
     log_area = width.log().sum()
     device = model.device
@@ -280,16 +269,12 @@ def compare_with_exact(
 def foreground_shift(
     model, problem, amps, count, seed, n_samples, n_boot, grids, calib_samples
 ) -> dict:
-    """The flow and the exact posteriors on maps whose foreground amplitude is shifted.
-
-    grids[(amp, "oracle")] holds the exact posteriors that know the true amplitude,
-    grids[(amp, "fixed")] those that assume the fiducial one. The prior draws and all
-    random numbers except the foreground scale are the same for every amplitude.
-    """
+    """Flow and exact posteriors on maps whose foreground amplitude is shifted."""
     out = {}
     for amp in amps:
         theta, maps = draw_test_set(problem, "gaussian", count, seed, fg_amp=amp)
         entry = dict(flow=calibrate(model, problem, theta, maps, calib_samples, seed))
+        # oracle posteriors know the true amplitude, fixed ones assume the fiducial one
         for name in ("oracle", "fixed"):
             posts = grids[(amp, name)]
             gen = make_generator(seed + 2)
@@ -306,10 +291,7 @@ def foreground_shift(
 def compare_input_types(
     maps_model, spectra_model, problem, theta, maps, n_samples, seed, n_boot
 ) -> dict:
-    """Maps against spectra on the same maps: log density at the truth and widths.
-
-    Differences are maps minus spectra, paired over the test maps and bootstrapped.
-    """
+    """Maps against spectra on the same maps: log density at the truth and widths."""
     _, width = box(problem)
     run = {
         "maps": model_outputs(maps_model, problem, theta, maps, n_samples, seed),

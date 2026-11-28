@@ -60,13 +60,7 @@ def train(
     warmup: int = WARMUP,
     clip: float = 1.0,
 ) -> dict:
-    """Minimise the mean of -log q(u | x) on fresh simulations, keep the best weights.
-
-    The weights with the lowest loss on a fixed validation set (seed + 20000) are
-    restored at the end. Steps whose gradient is not finite are skipped and counted.
-    With minutes set, the first 30 steps are timed and the number of steps is chosen
-    to fill that budget. Returns the history and a summary.
-    """
+    """Minimise -log q(u | x) on fresh simulations and keep the best weights."""
     model.to(sim.device)
     network = model.network
     opt = torch.optim.Adam(network.parameters(), lr=lr)

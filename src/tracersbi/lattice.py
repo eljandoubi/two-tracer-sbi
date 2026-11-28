@@ -4,12 +4,7 @@ import torch
 
 
 class Lattice:
-    """Independent Fourier modes of a real N x N field, grouped into shells.
-
-    A real field has x_{-k} = conj(x_k), so only one of each pair is independent.
-    Complex modes weigh 1 (two real degrees of freedom), the self-conjugate modes
-    (Nyquist corner and edges) weigh 1/2, and the mean (k = 0) is left out.
-    """
+    """Independent Fourier modes of a real N x N field, grouped into shells."""
 
     def __init__(self, n_pix: int, device="cpu"):
         if n_pix % 2:
@@ -22,6 +17,7 @@ class Lattice:
         flat = torch.arange(n_pix * n_pix).reshape(n_pix, n_pix)
         neg = (-a) % n_pix
         conj = neg[:, None] * n_pix + neg[None, :]
+        # one of each conjugate pair weighs 1, a self-conjugate mode 1/2, the mean 0
         weight = torch.where(
             flat < conj, 1.0, torch.where(flat == conj, 0.5, 0.0)
         ).double()

@@ -149,6 +149,56 @@ a lower KL (0.054 for maps, 0.017 for spectra) and the worse rank tests listed a
 measures do not order the models in the same way. In the figure the maps flow (blue) sits above the
 diagonal and the spectra flow (orange) close to it.
 
+### Foreground shift, gaussian_maps_12
+
+| F at test time | flow HPD 0.68 | KL to oracle | KL to fixed analysis | oracle HPD 0.68 | fixed analysis HPD 0.68 |
+|---|---|---|---|---|---|
+| 0.0 | 0.570 | 0.426 [0.392, 0.503] | 0.216 [0.187, 0.255] | 0.690 | 0.460 |
+| 0.5 | 0.650 | 0.070 [0.055, 0.081] | 0.070 [0.055, 0.081] | 0.690 | 0.690 |
+| 1.0 | 0.110 | 2.452 [2.199, 2.808] | 1.370 [1.167, 1.589] | 0.710 | 0.040 |
+| 2.0 | 0.000 | 13.867 [13.448, 14.379] | 7.503 [7.029, 7.895] | 0.710 | 0.030 |
+
+### Foreground shift, gaussian_spectra_12
+
+| F at test time | flow HPD 0.68 | KL to oracle | KL to fixed analysis | oracle HPD 0.68 | fixed analysis HPD 0.68 |
+|---|---|---|---|---|---|
+| 0.0 | 0.440 | 0.677 [0.561, 0.867] | 0.106 [0.074, 0.156] | 0.690 | 0.460 |
+| 0.5 | 0.720 | 0.026 [0.020, 0.028] | 0.026 [0.020, 0.028] | 0.690 | 0.690 |
+| 1.0 | 0.030 | 3.787 [3.315, 4.464] | 0.164 [0.089, 0.229] | 0.710 | 0.040 |
+| 2.0 | 0.010 | 9.770 [9.237, 10.611] | 0.886 [0.711, 0.982] | 0.710 | 0.030 |
+
+Both flows were trained at $F = 0.5$. At $F = 1$ the 0.68 HPD coverage of the flow is 0.11 (maps) and
+0.03 (spectra), and at $F = 2$ it is 0.00 and 0.01, while the exact analysis that knows $F$ keeps
+0.71. The exact analysis that assumes $F = 0.5$ fails in the same way (0.04 and 0.03). At $F = 0$ the
+coverage is 0.57 and 0.44, against 0.46 for the fixed analysis. Neither flow holds its coverage on a
+foreground it was not trained on. At $F = 1$ the maps flow is further from the fixed analysis than
+the spectra flow (KL 1.370 against 0.164).
+
+### Log-normal maps: maps against spectra
+
+| noise scale | ELPD maps | ELPD spectra | maps minus spectra | width ratio A | width ratio n | HPD 0.68 maps / spectra |
+|---|---|---|---|---|---|---|
+| 0.1 | 3.516 | 3.542 | -0.027 [-0.076, 0.024] | 1.064 [1.059, 1.071] | 1.019 [1.013, 1.026] | 0.664 / 0.666 |
+| 1.0 | 2.731 | 2.827 | -0.095 [-0.134, -0.056] | 1.119 [1.113, 1.124] | 1.103 [1.099, 1.109] | 0.673 / 0.670 |
+
+On the log-normal field the network on maps does not beat the one on binned spectra. The paired
+difference of the mean log density at the truth, maps minus spectra, is -0.027 [-0.076, 0.024] at
+noise scale 0.1: no difference can be claimed. At noise scale 1.0 it is -0.095 [-0.134, -0.056], in
+favour of the spectra. The maps flow is wider than the spectra flow by 6 and 12 percent on $A$
+and by 2 and 10 percent on $n$, and both reach about the nominal 0.68 coverage.
+
+### Cost
+
+| device | input | batch | seconds per step | of which simulation | seconds per 1000 samples | exact grid seconds per map | load average |
+|---|---|---|---|---|---|---|---|
+| Tesla T4 | maps | 512 | 0.139 | 0.022 | 0.039 | 1.55 | 1.7 |
+| Tesla T4 | spectra | 512 | 0.070 | 0.023 | 0.022 | 1.55 | 1.7 |
+
+At batch 512 on the Tesla T4 one training step takes 0.139 s for maps and 0.070 s for spectra, of
+which 0.022 s and 0.023 s are the simulation. A set of 1000 posterior samples takes 0.039 s and
+0.022 s. The exact grid takes 1.55 s per map; it is timed on the CPU at a load average of 1.7, so
+the times are not a like-for-like speed comparison.
+
 ## Reproduce
 
 CPU smoke run (the whole chain takes about a minute on a laptop CPU, no GPU, results in

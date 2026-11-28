@@ -33,6 +33,55 @@ to `results/`, and `scripts/report.py` prints the tables from it.
   Hessian, a sharp exact posterior passes the rank test while a too wide or too narrow one fails
   it), tests of the flow, the training loop, the metrics and the scripts.
 
+## Results
+
+The tables are what `python scripts/report.py --full` prints from the files in `results/`; the
+sentences under them are read from those tables. In the tables, tracers `1`, `2` and `12` mean
+tracer 1 alone, tracer 2 alone and both. The statistics are defined in Method notes. Each neural
+model comes from one training run: the two rows marked seed 1 continue from the seed 0 weights on
+new simulations and are checked on another test set, so they are not independent replicates.
+
+### Fisher forecast, 64 x 64 pixels
+
+| case | tracers | free parameters | sigma(A) | sigma(A)/A | sigma(n) | corr(A, n) |
+|---|---|---|---|---|---|---|
+| b1_free | 1 | A, n, b1 | degenerate |  |  |  |
+| b1_free | 12 | A, n, b1 | 0.088 | 0.088 | 0.078 | -0.79 |
+| b1_free | 2 | A, n | 0.112 | 0.112 | 0.112 | -0.88 |
+| both_biases_free | 1 | A, n, b1 | degenerate |  |  |  |
+| both_biases_free | 12 | A, n, b1, b2 | degenerate |  |  |  |
+| both_biases_free | 2 | A, n, b2 | degenerate |  |  |  |
+| foreground_free | 1 | A, n | 0.105 | 0.105 | 0.112 | -0.50 |
+| foreground_free | 12 | A, n, F | 0.079 | 0.079 | 0.077 | -0.81 |
+| foreground_free | 2 | A, n, F | 0.134 | 0.134 | 0.129 | -0.91 |
+| known | 1 | A, n | 0.105 | 0.105 | 0.112 | -0.50 |
+| known | 12 | A, n | 0.077 | 0.077 | 0.076 | -0.80 |
+| known | 2 | A, n | 0.112 | 0.112 | 0.112 | -0.88 |
+
+With every nuisance parameter known, both tracers together give $\sigma(A) = 0.077$ and
+$\sigma(n) = 0.076$. Tracer 1 alone gives 0.105 and 0.112 and tracer 2 alone 0.112 and 0.112, so
+the pair is 27 percent tighter on $A$ and 32 percent tighter on $n$ than the better single tracer.
+Freeing the bias of tracer 1 moves the pair from 0.077 to 0.088 on $A$. Freeing the foreground
+amplitude $F$ moves tracer 2 alone from 0.112 to 0.134 (19 percent) and the pair from 0.077 to
+0.079 (3 percent). The foreground is independent of the matter field, so only the auto spectrum of
+tracer 2 contains it. With both biases free the matrix is singular: the three spectra depend on
+$A$, $b_1$ and $b_2$ only through $A b_1^2$, $A b_2^2$ and $A b_1 b_2$, so a common rescaling of
+the three leaves them unchanged.
+
+### Checks of the Fisher matrix and of the exact posterior
+
+| tracers | Fisher vs Hessian | grid / Fisher A | grid / Fisher n | SBC p A | SBC p n | HPD 0.68 | exact median sigma A / n |
+|---|---|---|---|---|---|---|---|
+| 1 | 2.6e-07 | 1.001 | 1.026 | 0.91 | 0.18 | 0.735 | 0.096 / 0.107 |
+| 12 | 1.7e-07 | 1.008 | 1.012 | 0.99 | 0.91 | 0.720 | 0.070 / 0.072 |
+| 2 | 3.2e-08 | 1.024 | 1.003 | 0.95 | 0.21 | 0.690 | 0.091 / 0.099 |
+
+The Fisher matrix equals the numerical Hessian up to a relative gap of 2.6e-07. On 40 maps the
+width of the exact grid posterior on a wide prior is within 3 percent of the Fisher forecast for
+each tracer set. On 200 maps the exact posterior passes the rank test (p from 0.18 to 0.99) and
+its 0.68 HPD region covers 0.735, 0.720 and 0.690 of the truths, within two standard errors (0.033)
+of the level.
+
 ## Reproduce
 
 CPU smoke run (the whole chain takes about a minute on a laptop CPU, no GPU, results in

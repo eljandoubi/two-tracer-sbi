@@ -11,11 +11,11 @@ see the same matter field with a cross-correlation coefficient $r$ that is exact
 The repository compares three things on the same simulator: closed-form Fisher forecasts, the exact
 grid posterior of the Gaussian simulator, and a small conditional spline flow trained on maps or on
 binned auto and cross spectra. With both tracers the Fisher forecast is 27 percent tighter on the
-amplitude and 32 percent tighter on the spectral index than with the better single tracer. A flow
-trained on the binned spectra of both tracers comes within 3 percent of the exact posterior widths
-and a flow trained on their maps within 10 percent, and both lose their coverage when the
-foreground amplitude changes after training. The tables are under Results; Limits says what the toy
-box leaves out.
+amplitude and 32 percent tighter on the spectral index than with the better single tracer. With both
+tracers (seed 0), the median of the per-map flow-to-exact posterior width ratios across 300 Gaussian
+test maps was above 1 for both parameters. It was within 3 percent of 1 for the spectra flow and
+within 10 percent for the maps flow. Both flows lose their coverage when the foreground amplitude
+changes after training. The tables are under Results; Limits says what the toy box leaves out.
 
 ## What is in the repository
 
@@ -145,9 +145,11 @@ histograms of the two seed 0 Gaussian models.
 
 On the same 300 maps the flow trained on binned spectra is closer to the exact posterior than the
 flow trained on maps: a median KL of 0.022 against 0.078 (3.6 times more for maps, seed 0 models).
-With both tracers the spectra flow is within 3 percent of the exact widths and the maps flow within
-10 percent, and the area ratios are 1.05 and 1.15. In all six rows the 95 percent interval of both
-median width ratios lies above 1: median flow widths sit above the exact posterior in all six runs.
+With both tracers (seed 0), the median of the per-map flow-to-exact posterior width ratios across
+the 300 maps was above 1 for both parameters. It was within 3 percent of 1 for the spectra flow and
+within 10 percent for the maps flow. The median area ratios are 1.05 and 1.15. In all six rows the
+95 percent interval of both median width ratios lies above 1: median flow widths sit above the exact
+posterior in all six runs.
 Single maps can be narrower. With one tracer or the other the spectra flow reaches a median KL of
 0.019 and 0.028. The continued runs have a lower KL (0.054 for maps, 0.017 for spectra) and the
 worse rank tests listed above, so the two measures do not order the models in the same way. In the

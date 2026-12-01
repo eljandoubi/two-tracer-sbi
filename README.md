@@ -147,11 +147,11 @@ On the same 300 maps the flow trained on binned spectra is closer to the exact p
 flow trained on maps: a median KL of 0.022 against 0.078 (3.6 times more for maps, seed 0 models).
 With both tracers the spectra flow is within 3 percent of the exact widths and the maps flow within
 10 percent, and the area ratios are 1.05 and 1.15. In all six rows the 95 percent interval of both
-width ratios lies above 1: the flows are wider than the exact posterior, never narrower. With one
-tracer or the other the spectra flow reaches a median KL of 0.019 and 0.028. The continued runs have
-a lower KL (0.054 for maps, 0.017 for spectra) and the worse rank tests listed above, so the two
-measures do not order the models in the same way. In the figure the maps flow (blue) sits above the
-diagonal and the spectra flow (orange) close to it.
+median width ratios lies above 1: median flow widths sit above the exact posterior in all six runs.
+Single maps can be narrower. With one tracer or the other the spectra flow reaches a median KL of
+0.019 and 0.028. The continued runs have a lower KL (0.054 for maps, 0.017 for spectra) and the
+worse rank tests listed above, so the two measures do not order the models in the same way. In the
+figure the maps flow (blue) sits above the diagonal and the spectra flow (orange) close to it.
 
 ### Foreground shift, gaussian_maps_12
 
